@@ -1,7 +1,6 @@
 import React, { useRef } from 'react';
 import { motion, type HTMLMotionProps } from 'motion/react';
 
-/** Apple iOS 26/27 fluid spring physics presets */
 export const IOS_SPRING = {
   type: 'spring' as const,
   stiffness: 420,
@@ -111,12 +110,12 @@ export const GlassButton: React.FC<GlassButtonProps> = ({
 
   const variantCls =
     variant === 'primary'
-      ? 'bg-gradient-to-b from-pink-400 to-rose-500 text-white shadow-[0_8px_20px_-6px_rgba(244,114,182,0.58),inset_0_1px_1px_rgba(255,255,255,0.42)] hover:brightness-105'
+      ? 'liquid-btn-primary'
       : variant === 'danger'
-        ? 'bg-rose-500/20 text-rose-300 border border-rose-400/25 hover:bg-rose-500/30'
+        ? 'bg-rose-500/20 text-rose-400 border border-rose-400/25 hover:bg-rose-500/30'
         : variant === 'ghost'
-          ? 'text-pink-100/70 hover:text-white hover:bg-white/8'
-          : 'liquid-pill text-pink-50/90';
+          ? 'opacity-75 hover:opacity-100 hover:bg-white/10'
+          : 'liquid-pill';
 
   return (
     <motion.button

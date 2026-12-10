@@ -208,7 +208,7 @@ export const ArtSketchPad: React.FC<ArtSketchPadProps> = ({
     <div className="p-3 rounded-2xl bg-black/35 border border-pink-300/20 space-y-2.5">
       {/* Header */}
       <div className="flex items-center justify-between text-[11px] text-pink-200/75">
-        <span className="font-medium">手绘草图板（支持 Ctrl+V 贴图 · 实时保存）</span>
+        <span className="font-medium">手绘草图板 · 支持 Ctrl+V 粘贴图片</span>
         <button
           onClick={onClose}
           className="text-pink-200/50 hover:text-white cursor-pointer"

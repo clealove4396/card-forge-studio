@@ -219,7 +219,7 @@ export const CardEditorPanel: React.FC<CardEditorPanelProps> = ({
             />
           </div>
           <div className="w-full flex items-center justify-between px-3 py-2 rounded-2xl bg-white/[0.06] text-[11px] text-pink-200/75">
-            <span>直接拖动元素，所有卡牌实时同步保存</span>
+            <span>拖动卡面元素调整全局排版，改动实时保存</span>
             <button
               onClick={resetLayout}
               className="inline-flex items-center gap-1 text-pink-400 hover:text-pink-300 cursor-pointer"
@@ -615,7 +615,7 @@ export const CardEditorPanel: React.FC<CardEditorPanelProps> = ({
 
               {card.segments.length === 0 && (
                 <span className="text-[11px] text-pink-200/35 px-1">
-                  点上方按钮快速拼接效果词段
+                  点击上方效果词段或条件按钮组合描述
                 </span>
               )}
             </div>

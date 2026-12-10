@@ -66,7 +66,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             className="w-full max-w-xl rounded-[30px] flex flex-col overflow-hidden"
           >
             <div className="px-5 py-3.5 border-b border-white/20 flex items-center justify-between">
-              <h3 className="text-sm font-bold">导出中心（MD / JSON / Excel / 分页截图）</h3>
+              <h3 className="text-sm font-bold">导出中心</h3>
               <button
                 onClick={onClose}
                 className="p-1.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
@@ -172,7 +172,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   <div className="flex items-center gap-2">
                     <Images className="w-4 h-4 text-pink-400" />
                     <span className="text-xs font-bold">
-                      一键一页一页截图导出（高清 PNG / ZIP）
+                      分页图集与单卡 PNG 导出
                     </span>
                   </div>
                 </div>
@@ -204,7 +204,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   <span className="text-[11px] opacity-70">
                     {busyText
                       ? busyText
-                      : `共 ${targetCards.length} 张卡，将自动渲染高清矢量卡面并分页打包`}
+                      : `共 ${targetCards.length} 张卡牌，自动渲染高清卡面并打包下载`}
                   </span>
                   <GlassButton
                     variant="primary"
@@ -222,7 +222,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                       )
                     }
                   >
-                    {busyText ? '渲染中...' : '一键分页截图'}
+                    {busyText ? '导出中...' : '导出图片'}
                   </GlassButton>
                 </div>
               </div>

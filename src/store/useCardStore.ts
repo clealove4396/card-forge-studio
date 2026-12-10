@@ -21,7 +21,29 @@ import {
 } from '../utils/legacyCompat';
 
 export type SaveStatus = 'loading' | 'saving' | 'saved' | 'error';
-export type SortBy = 'updated' | 'cost' | 'attack' | 'name';
+export type SortBy =
+  | 'updated'
+  | 'cost-asc'
+  | 'cost-desc'
+  | 'attack-desc'
+  | 'rarity'
+  | 'name';
+export type ThemeId = 'rose' | 'aurora' | 'violet' | 'amber' | 'frost';
+export type ViewMode = 'grid' | 'list';
+export type GridCols = 'auto' | 3 | 4 | 5 | 6;
+
+const THEME_STORAGE_KEY = 'cardforge_theme_v1';
+function loadInitialTheme(): ThemeId {
+  try {
+    const v = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (v === 'rose' || v === 'aurora' || v === 'violet' || v === 'amber' || v === 'frost') {
+      return v;
+    }
+  } catch {
+    // ignore
+  }
+  return 'rose';
+}
 
 interface CardForgeState {
   project: ProjectData;
@@ -29,7 +51,9 @@ interface CardForgeState {
   saveStatus: SaveStatus;
   lastSavedAt: number | null;
   selectedCardId: string | null;
-  theme: 'light' | 'dark';
+  theme: ThemeId;
+  viewMode: ViewMode;
+  gridCols: GridCols;
 
   // Local disk file handle (optional File System Access API real-time mirror)
   diskFileHandle: FileSystemFileHandle | null;
@@ -49,7 +73,9 @@ interface CardForgeState {
 
   // Lifecycle
   hydrate: () => Promise<void>;
-  setTheme: (theme: 'light' | 'dark') => void;
+  setTheme: (theme: ThemeId) => void;
+  setViewMode: (mode: ViewMode) => void;
+  setGridCols: (cols: GridCols) => void;
   setProjectName: (name: string) => void;
   bindDiskFile: () => Promise<boolean>;
   unbindDiskFile: () => void;
@@ -210,7 +236,9 @@ export const useCardStore = create<CardForgeState>((set, get) => {
     saveStatus: 'loading',
     lastSavedAt: null,
     selectedCardId: initial.cards[0]?.id ?? null,
-    theme: 'light',
+    theme: loadInitialTheme(),
+    viewMode: 'grid',
+    gridCols: 'auto',
     diskFileHandle: null,
     diskFileName: null,
 
@@ -255,7 +283,17 @@ export const useCardStore = create<CardForgeState>((set, get) => {
       }
     },
 
-    setTheme: (theme) => set({ theme }),
+    setTheme: (theme) => {
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+      } catch {
+        // ignore
+      }
+      set({ theme });
+    },
+
+    setViewMode: (viewMode) => set({ viewMode }),
+    setGridCols: (gridCols) => set({ gridCols }),
 
     setProjectName: (projectName) =>
       mutateProject((p) => ({ ...p, projectName })),

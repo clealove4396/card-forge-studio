@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Download,
+  LayoutGrid,
+  List,
   Plus,
   Search,
   SlidersHorizontal,
@@ -9,7 +11,12 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { useCardStore } from './store/useCardStore';
+import {
+  type GridCols,
+  type SortBy,
+  type ThemeId,
+  useCardStore,
+} from './store/useCardStore';
 import { renderCardDescription } from './types/card';
 import {
   GlassButton,
@@ -23,6 +30,22 @@ import { CardEditorPanel } from './components/CardEditorPanel';
 import { ConfigModal, type ConfigTab } from './components/ConfigModal';
 import { ExportModal } from './components/ExportModal';
 
+const THEMES: Array<{ id: ThemeId; name: string; swatch: string }> = [
+  { id: 'rose', name: '樱粉暗夜', swatch: '#f472b6' },
+  { id: 'aurora', name: '星海极光', swatch: '#38bdf8' },
+  { id: 'violet', name: '暮紫霓虹', swatch: '#c084fc' },
+  { id: 'amber', name: '琥珀曜金', swatch: '#fbbf24' },
+  { id: 'frost', name: '流光冰白', swatch: '#f1f5f9' },
+];
+
+const COL_OPTIONS: Array<{ value: GridCols; label: string }> = [
+  { value: 'auto', label: '自动' },
+  { value: 3, label: '3列' },
+  { value: 4, label: '4列' },
+  { value: 5, label: '5列' },
+  { value: 6, label: '6列' },
+];
+
 export default function App() {
   const {
     project,
@@ -30,6 +53,9 @@ export default function App() {
     saveStatus,
     lastSavedAt,
     selectedCardId,
+    theme,
+    viewMode,
+    gridCols,
     searchQuery,
     filterClassId,
     filterRarityId,
@@ -37,6 +63,9 @@ export default function App() {
     tagFilterMode,
     sortBy,
     hydrate,
+    setTheme,
+    setViewMode,
+    setGridCols,
     setProjectName,
     importProjectJson,
     selectCard,
@@ -46,11 +75,11 @@ export default function App() {
     setFilterRarityId,
     toggleFilterTag,
     clearFilters,
+    setSortBy,
     undo,
     redo,
   } = useCardStore();
 
-  // Start with full expanded card wall visible; clicking any card opens the right glass drawer
   const [editorOpen, setEditorOpen] = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
   const [configTab, setConfigTab] = useState<ConfigTab>('rarities');
@@ -104,6 +133,11 @@ export default function App() {
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'zh-CN'));
   }, [project.cards]);
 
+  const rarityOrder = useMemo(
+    () => new Map(project.rarities.map((r, i) => [r.id, i])),
+    [project.rarities]
+  );
+
   const filteredCards = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = project.cards.filter((card) => {
@@ -126,8 +160,12 @@ export default function App() {
     });
 
     return [...list].sort((a, b) => {
-      if (sortBy === 'cost') return a.cost - b.cost;
-      if (sortBy === 'attack') return (b.attack ?? -1) - (a.attack ?? -1);
+      if (sortBy === 'cost-asc') return a.cost - b.cost;
+      if (sortBy === 'cost-desc') return b.cost - a.cost;
+      if (sortBy === 'attack-desc') return (b.attack ?? -1) - (a.attack ?? -1);
+      if (sortBy === 'rarity') {
+        return (rarityOrder.get(b.rarityId) ?? 0) - (rarityOrder.get(a.rarityId) ?? 0);
+      }
       if (sortBy === 'name') return a.name.localeCompare(b.name, 'zh-CN');
       return b.updatedAt - a.updatedAt;
     });
@@ -140,6 +178,7 @@ export default function App() {
     filterTags,
     tagFilterMode,
     sortBy,
+    rarityOrder,
   ]);
 
   const selectedCard = useMemo(
@@ -153,11 +192,7 @@ export default function App() {
       const parsed = JSON.parse(text);
       const res = importProjectJson(parsed);
       setEditorOpen(false);
-      showToast(
-        res.mode === 'legacy'
-          ? `已导入 ${res.count} 张卡牌（兼容多形态与卡图）`
-          : `已导入工程（${res.count} 张卡牌）`
-      );
+      showToast(`已导入 ${res.count} 张卡牌`);
     } catch {
       showToast('JSON 解析失败，请检查文件格式');
     }
@@ -179,7 +214,8 @@ export default function App() {
 
   return (
     <div
-      className="h-full w-full relative overflow-hidden flex flex-col liquid-dark-pink"
+      data-theme={theme}
+      className="h-full w-full relative overflow-hidden flex flex-col"
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
@@ -191,37 +227,47 @@ export default function App() {
     >
       <LiquidGlassSvgDefs />
 
-      {/* Subtle Ambient Rose Orbs */}
-      <div className="ambient-orb fixed -top-28 -left-24 w-96 h-96 rounded-full bg-pink-500/18 blur-3xl" />
+      {/* Ambient Theme Orbs */}
       <div
-        className="ambient-orb fixed -bottom-28 -right-24 w-[420px] h-[420px] rounded-full bg-rose-500/15 blur-3xl"
-        style={{ animationDelay: '-8s' }}
+        className="ambient-orb fixed -top-28 -left-24 w-96 h-96 rounded-full blur-3xl"
+        style={{ background: 'var(--cf-orb-1)' }}
+      />
+      <div
+        className="ambient-orb fixed -bottom-28 -right-24 w-[420px] h-[420px] rounded-full blur-3xl"
+        style={{ background: 'var(--cf-orb-2)', animationDelay: '-8s' }}
       />
 
-      {/* Minimal Floating Top Bar */}
+      {/* Top Floating Bar */}
       <header className="px-4 pt-3.5 pb-1 z-20 shrink-0 space-y-2.5">
         <GlassPanel
           sheen
           className="rounded-full px-4 py-2 flex items-center justify-between gap-3 flex-wrap"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-full bg-gradient-to-br from-pink-400 to-rose-500 text-white flex items-center justify-center shadow-[0_0_16px_rgba(244,114,182,0.5)] shrink-0">
+            <div
+              className="w-7 h-7 rounded-full text-white flex items-center justify-center shrink-0"
+              style={{
+                background:
+                  'linear-gradient(135deg, var(--cf-accent-1), var(--cf-accent-2))',
+                boxShadow: '0 0 16px rgba(var(--cf-accent-rgb), 0.5)',
+              }}
+            >
               <Sparkles className="w-3.5 h-3.5" />
             </div>
             <input
               value={project.projectName}
               onChange={(e) => setProjectName(e.target.value)}
-              className="bg-transparent font-semibold text-sm text-pink-50 outline-none border-b border-transparent focus:border-pink-400/60 w-32 sm:w-44 truncate"
-              title="点击修改项目名称"
+              className="bg-transparent font-semibold text-sm outline-none border-b border-transparent focus:border-[var(--cf-accent-1)] w-32 sm:w-44 truncate"
+              title="修改项目名称"
             />
             <span
-              className="inline-flex items-center gap-1.5 text-[11px] text-pink-200/55"
-              title={savedTime ? `上次保存：${savedTime}` : '实时自动保存'}
+              className="inline-flex items-center gap-1.5 text-[11px] opacity-60"
+              title={savedTime ? `上次自动保存：${savedTime}` : '实时自动保存'}
             >
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
                   saveStatus === 'saving' || !hydrated
-                    ? 'bg-pink-400 animate-pulse'
+                    ? 'bg-amber-400 animate-pulse'
                     : 'bg-emerald-400'
                 }`}
               />
@@ -231,7 +277,30 @@ export default function App() {
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Compact 5-Theme Swatch Selector */}
+            <div
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/15 border border-[var(--cf-border)]"
+              title="切换界面主题"
+            >
+              {THEMES.map((t) => {
+                const active = theme === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => setTheme(t.id)}
+                    title={t.name}
+                    className={`w-3.5 h-3.5 rounded-full cursor-pointer transition-transform ${
+                      active
+                        ? 'scale-125 ring-2 ring-white/80'
+                        : 'opacity-65 hover:opacity-100 hover:scale-110'
+                    }`}
+                    style={{ backgroundColor: t.swatch }}
+                  />
+                );
+              })}
+            </div>
+
             <GlassButton
               size="xs"
               variant="primary"
@@ -258,7 +327,7 @@ export default function App() {
             <GlassButton
               size="xs"
               onClick={() => importInputRef.current?.click()}
-              title="导入 JSON（或直接拖进页面）"
+              title="导入 JSON 文件（支持直接拖拽至页面）"
             >
               <Upload className="w-3.5 h-3.5" />
               导入
@@ -282,10 +351,10 @@ export default function App() {
           </div>
         </GlassPanel>
 
-        {/* Compact Inline Filter Bar right above the expanded card wall */}
+        {/* Filter + Sort + View & Grid Columns Bar */}
         <div className="flex items-center flex-wrap gap-2 px-1">
-          <div className="relative w-44 sm:w-52">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-pink-200/40" />
+          <div className="relative w-40 sm:w-48">
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 opacity-45" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -295,7 +364,7 @@ export default function App() {
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-pink-200/50 hover:text-pink-100 cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 opacity-55 hover:opacity-100 cursor-pointer"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -305,7 +374,8 @@ export default function App() {
           <select
             value={filterClassId}
             onChange={(e) => setFilterClassId(e.target.value)}
-            className="liquid-input text-xs px-3 py-1 rounded-full cursor-pointer"
+            className="liquid-input text-xs px-2.5 py-1 rounded-full cursor-pointer"
+            title="按职业筛选"
           >
             <option value="all">全部职业</option>
             {project.classes.map((c) => (
@@ -318,7 +388,8 @@ export default function App() {
           <select
             value={filterRarityId}
             onChange={(e) => setFilterRarityId(e.target.value)}
-            className="liquid-input text-xs px-3 py-1 rounded-full cursor-pointer"
+            className="liquid-input text-xs px-2.5 py-1 rounded-full cursor-pointer"
+            title="按品质筛选"
           >
             <option value="all">全部品质</option>
             {project.rarities.map((r) => (
@@ -328,9 +399,25 @@ export default function App() {
             ))}
           </select>
 
+          {/* Sort Order */}
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortBy)}
+            className="liquid-input text-xs px-2.5 py-1 rounded-full cursor-pointer"
+            title="排列顺序"
+          >
+            <option value="updated">最近编辑</option>
+            <option value="cost-asc">费用升序</option>
+            <option value="cost-desc">费用降序</option>
+            <option value="attack-desc">攻击降序</option>
+            <option value="rarity">按品质</option>
+            <option value="name">按名称</option>
+          </select>
+
+          {/* Tags */}
           {allTags.length > 0 && (
             <div className="flex items-center gap-1 flex-wrap">
-              {allTags.slice(0, 12).map((tag) => {
+              {allTags.slice(0, 10).map((tag) => {
                 const active = filterTags.includes(tag);
                 return (
                   <button
@@ -338,8 +425,8 @@ export default function App() {
                     onClick={() => toggleFilterTag(tag)}
                     className={`px-2.5 py-0.5 text-[11px] rounded-full cursor-pointer transition-colors ${
                       active
-                        ? 'bg-pink-500 text-white shadow-sm'
-                        : 'bg-white/[0.06] text-pink-100/65 hover:bg-pink-400/18 hover:text-pink-100'
+                        ? 'liquid-active-chip shadow-sm'
+                        : 'bg-white/[0.06] opacity-70 hover:opacity-100'
                     }`}
                   >
                     #{tag}
@@ -357,18 +444,67 @@ export default function App() {
             </div>
           )}
 
-          <span className="ml-auto text-[11px] text-pink-200/45">
-            共 {filteredCards.length} 张 · 点击卡牌编辑
-          </span>
+          {/* Right: Grid Columns + View Mode Toggle */}
+          <div className="ml-auto flex items-center gap-2">
+            {viewMode === 'grid' && (
+              <div className="hidden md:inline-flex items-center p-0.5 rounded-full bg-black/15 border border-[var(--cf-border)] text-[11px]">
+                {COL_OPTIONS.map((opt) => {
+                  const active = gridCols === opt.value;
+                  return (
+                    <button
+                      key={String(opt.value)}
+                      onClick={() => setGridCols(opt.value)}
+                      className={`px-2 py-0.5 rounded-full cursor-pointer transition-colors ${
+                        active ? 'liquid-active-chip font-medium' : 'opacity-65 hover:opacity-100'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="inline-flex items-center p-0.5 rounded-full bg-black/15 border border-[var(--cf-border)]">
+              <button
+                onClick={() => setViewMode('grid')}
+                title="卡面网格视图"
+                className={`p-1.5 rounded-full cursor-pointer transition-colors ${
+                  viewMode === 'grid'
+                    ? 'liquid-active-chip'
+                    : 'opacity-60 hover:opacity-100'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => setViewMode('list')}
+                title="紧凑列表视图"
+                className={`p-1.5 rounded-full cursor-pointer transition-colors ${
+                  viewMode === 'list'
+                    ? 'liquid-active-chip'
+                    : 'opacity-60 hover:opacity-100'
+                }`}
+              >
+                <List className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <span className="text-[11px] opacity-55 hidden sm:inline">
+              {filteredCards.length} 张
+            </span>
+          </div>
         </div>
       </header>
 
-      {/* Main Stage: Expanded Visual Card Wall + Slide-Over Glass Editor */}
+      {/* Main Stage */}
       <main className="flex-1 min-h-0 relative z-10 flex overflow-hidden">
         <div className="flex-1 min-w-0 h-full">
           <CardGalleryGrid
             cards={filteredCards}
             selectedCardId={editorOpen ? selectedCardId : null}
+            viewMode={viewMode}
+            gridCols={gridCols}
             onSelectCard={(id) => {
               selectCard(id);
               setEditorOpen(true);
@@ -420,7 +556,7 @@ export default function App() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.95 }}
             transition={IOS_SPRING}
-            className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 liquid-pill px-4 py-2 rounded-full text-xs text-pink-50 font-medium shadow-2xl"
+            className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 liquid-pill px-4 py-2 rounded-full text-xs font-medium shadow-2xl"
           >
             {toast}
           </motion.div>

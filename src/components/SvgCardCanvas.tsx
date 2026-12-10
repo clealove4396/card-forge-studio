@@ -33,7 +33,7 @@ interface SvgCardCanvasProps {
 
 /** CJK + Latin line wrapper for pure SVG <tspan> rendering */
 export function wrapTextLines(text: string, maxUnitsPerLine: number): string[] {
-  if (!text) return ['（点击左侧词段按钮快速拼接效果）'];
+  if (!text) return ['暂无效果描述'];
   const paragraphs = text.split(/\r?\n/);
   const lines: string[] = [];
 
@@ -305,7 +305,7 @@ export const SvgCardCanvas: React.FC<SvgCardCanvasProps> = ({
                 fontSize="11"
                 fill="#94a3b8"
               >
-                占位插图区 · 支持上传草图
+                插图区域
               </text>
             </g>
           )}
