@@ -627,6 +627,48 @@ export const CardEditorPanel: React.FC<CardEditorPanelProps> = ({
             )}
           </div>
 
+          {/* 3.5. Quick Keywords Bar */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-pink-200/70">关键词</span>
+              <button
+                onClick={() => onOpenConfig('keywords')}
+                className="text-[11px] text-pink-300/80 hover:text-pink-200 cursor-pointer"
+              >
+                + 新增 / 管理关键词
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {project.keywords.map((kw) => (
+                <motion.button
+                  key={kw.id}
+                  whileTap={{ scale: 0.94 }}
+                  transition={IOS_BOUNCY}
+                  onClick={() => {
+                    appendTextSegment(card.id, kw.name);
+                    addTagToCard(card.id, kw.name);
+                  }}
+                  title={kw.description || kw.name}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-[var(--cf-border)] cursor-pointer transition-colors"
+                >
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: kw.color }}
+                  />
+                  <span>{kw.name}</span>
+                </motion.button>
+              ))}
+              {project.keywords.length === 0 && (
+                <button
+                  onClick={() => onOpenConfig('keywords')}
+                  className="text-[11px] opacity-55 hover:opacity-100 cursor-pointer"
+                >
+                  点击添加自定义关键词
+                </button>
+              )}
+            </div>
+          </div>
+
           {/* 4. Tags */}
           <div className="flex items-center flex-wrap gap-1.5 pt-1">
             {card.tags.map((tag) => (
