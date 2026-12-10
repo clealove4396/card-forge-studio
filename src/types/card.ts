@@ -43,10 +43,13 @@ export type SegmentSeparator = '，' | '。' | '；' | ' ' | '';
 
 export interface EffectSegment {
   id: string;
-  kind: 'effect' | 'text';
+  kind: 'effect' | 'text' | 'condition';
   templateId?: string;
   value?: number;
   text?: string;
+  conditionPrefix?: '如果' | '若' | '当';
+  conditionText?: string;
+  thenKeyword?: '，则' | '时，' | '：';
   separator: SegmentSeparator;
 }
 
@@ -171,7 +174,13 @@ export function renderSegmentsText(
   return segments
     .map((seg, idx) => {
       let body = '';
-      if (seg.kind === 'text') {
+      if (seg.kind === 'condition') {
+        const prefix = seg.conditionPrefix ?? '如果';
+        const cond = (seg.conditionText ?? '').trim();
+        const thenKw = seg.thenKeyword ?? '，则';
+        if (!cond) return '';
+        return `${prefix}${cond}${thenKw}`;
+      } else if (seg.kind === 'text') {
         body = seg.text ?? '';
       } else {
         const tpl = seg.templateId ? tplMap.get(seg.templateId) : undefined;

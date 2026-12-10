@@ -31,6 +31,8 @@ interface CardEditorPanelProps {
 }
 
 const SEPARATOR_CYCLE: SegmentSeparator[] = ['，', '。', '；', ''];
+const COND_PREFIX_CYCLE: Array<'如果' | '若' | '当'> = ['如果', '若', '当'];
+const THEN_CYCLE: Array<'，则' | '时，' | '：'> = ['，则', '时，', '：'];
 
 export const CardEditorPanel: React.FC<CardEditorPanelProps> = ({
   card,
@@ -44,6 +46,7 @@ export const CardEditorPanel: React.FC<CardEditorPanelProps> = ({
     deleteCard,
     appendEffectSegment,
     appendTextSegment,
+    appendConditionSegment,
     updateSegment,
     removeSegment,
     addTagToCard,
@@ -457,6 +460,13 @@ export const CardEditorPanel: React.FC<CardEditorPanelProps> = ({
               <span className="text-xs font-medium text-pink-200/70">效果词段</span>
               <div className="flex items-center gap-2 text-[11px]">
                 <button
+                  onClick={() => appendConditionSegment(card.id, '')}
+                  className="px-2 py-0.5 rounded-full bg-amber-400/18 text-amber-200 hover:bg-amber-400/28 font-medium cursor-pointer transition-colors"
+                  title="添加条件判断：如果 [条件]，则 + 后续词条"
+                >
+                  + 如果 (IF)
+                </button>
+                <button
                   onClick={() => appendTextSegment(card.id, '')}
                   className="text-pink-300/80 hover:text-pink-200 cursor-pointer"
                 >
@@ -500,9 +510,55 @@ export const CardEditorPanel: React.FC<CardEditorPanelProps> = ({
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.85 }}
                       transition={IOS_SPRING}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.08] border border-pink-200/15 text-xs text-pink-50 max-w-full"
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs max-w-full ${
+                        seg.kind === 'condition'
+                          ? 'bg-amber-400/16 border border-amber-300/35 text-amber-100'
+                          : 'bg-white/[0.08] border border-pink-200/15 text-pink-50'
+                      }`}
                     >
-                      {seg.kind === 'effect' && tpl ? (
+                      {seg.kind === 'condition' ? (
+                        <>
+                          <button
+                            onClick={() => {
+                              const cur = seg.conditionPrefix ?? '如果';
+                              const next =
+                                COND_PREFIX_CYCLE[
+                                  (COND_PREFIX_CYCLE.indexOf(cur) + 1) %
+                                    COND_PREFIX_CYCLE.length
+                                ];
+                              updateSegment(card.id, seg.id, { conditionPrefix: next });
+                            }}
+                            className="font-bold text-amber-300 hover:text-white cursor-pointer"
+                            title="点击切换：如果 / 若 / 当"
+                          >
+                            {seg.conditionPrefix ?? '如果'}
+                          </button>
+                          <input
+                            value={seg.conditionText ?? ''}
+                            onChange={(e) =>
+                              updateSegment(card.id, seg.id, {
+                                conditionText: e.target.value,
+                              })
+                            }
+                            placeholder="输入判断条件..."
+                            className="bg-black/25 px-2 py-0.5 rounded-full outline-none text-xs text-amber-50 placeholder:text-amber-200/40 min-w-[96px] max-w-[180px] focus:ring-1 focus:ring-amber-300/60"
+                          />
+                          <button
+                            onClick={() => {
+                              const cur = seg.thenKeyword ?? '，则';
+                              const next =
+                                THEN_CYCLE[
+                                  (THEN_CYCLE.indexOf(cur) + 1) % THEN_CYCLE.length
+                                ];
+                              updateSegment(card.id, seg.id, { thenKeyword: next });
+                            }}
+                            className="font-bold text-amber-300 hover:text-white cursor-pointer"
+                            title="点击切换：，则 / 时， / ："
+                          >
+                            {seg.thenKeyword ?? '，则'}
+                          </button>
+                        </>
+                      ) : seg.kind === 'effect' && tpl ? (
                         tpl.hasValue ? (
                           <span className="inline-flex items-center gap-1">
                             <span>{tpl.template.split('{n}')[0]}</span>
@@ -532,17 +588,19 @@ export const CardEditorPanel: React.FC<CardEditorPanelProps> = ({
                         />
                       )}
 
-                      <button
-                        onClick={() =>
-                          updateSegment(card.id, seg.id, {
-                            separator: cycleSep(seg.separator),
-                          })
-                        }
-                        className="px-0.5 text-[11px] font-bold text-pink-300 hover:text-white cursor-pointer"
-                        title="点击切换标点"
-                      >
-                        {seg.separator || '·'}
-                      </button>
+                      {seg.kind !== 'condition' && (
+                        <button
+                          onClick={() =>
+                            updateSegment(card.id, seg.id, {
+                              separator: cycleSep(seg.separator),
+                            })
+                          }
+                          className="px-0.5 text-[11px] font-bold text-pink-300 hover:text-white cursor-pointer"
+                          title="点击切换标点"
+                        >
+                          {seg.separator || '·'}
+                        </button>
+                      )}
 
                       <button
                         onClick={() => removeSegment(card.id, seg.id)}

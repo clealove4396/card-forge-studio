@@ -77,6 +77,7 @@ interface CardForgeState {
   updateCard: (id: string, patch: Partial<CardItem>) => void;
   appendEffectSegment: (cardId: string, template: EffectTemplate) => void;
   appendTextSegment: (cardId: string, text?: string) => void;
+  appendConditionSegment: (cardId: string, conditionText?: string) => void;
   updateSegment: (
     cardId: string,
     segmentId: string,
@@ -504,6 +505,30 @@ export const useCardStore = create<CardForgeState>((set, get) => {
           return syncCardSegments(
             c,
             [...prevSegments, { id: uid('seg'), kind: 'text', text, separator: '。' }],
+            p.effectTemplates
+          );
+        }),
+      }));
+    },
+
+    appendConditionSegment: (cardId, conditionText = '') => {
+      mutateProject((p) => ({
+        ...p,
+        cards: p.cards.map((c) => {
+          if (c.id !== cardId) return c;
+          return syncCardSegments(
+            c,
+            [
+              ...c.segments,
+              {
+                id: uid('seg'),
+                kind: 'condition',
+                conditionPrefix: '如果',
+                conditionText,
+                thenKeyword: '，则',
+                separator: '',
+              },
+            ],
             p.effectTemplates
           );
         }),
