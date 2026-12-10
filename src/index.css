@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+      "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    overflow: hidden;
+    background: #09080f;
+    color: #f8f5fa;
+  }
+}
+
+/* =========================================================
+   Dark + Rose/Pink iOS 26/27 Liquid Glass Wallpaper
+   ========================================================= */
+.liquid-dark-pink {
+  background:
+    radial-gradient(at 12% 16%, rgba(244, 114, 182, 0.22) 0px, transparent 50%),
+    radial-gradient(at 88% 14%, rgba(192, 132, 252, 0.16) 0px, transparent 48%),
+    radial-gradient(at 78% 88%, rgba(251, 113, 133, 0.18) 0px, transparent 52%),
+    radial-gradient(at 18% 86%, rgba(236, 72, 153, 0.12) 0px, transparent 48%),
+    linear-gradient(145deg, #09080f 0%, #110c18 52%, #0a0811 100%);
+  color: #f8f5fa;
+}
+
+@keyframes floatOrbSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(24px, -18px, 0) scale(1.05);
+  }
+}
+
+.ambient-orb {
+  animation: floatOrbSlow 20s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* =========================================================
+   Refined Dark-Pink Liquid Glass Surfaces
+   ========================================================= */
+.liquid-glass {
+  position: relative;
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 240, 248, 0.068) 0%,
+    rgba(255, 255, 255, 0.028) 100%
+  );
+  box-shadow:
+    0 22px 48px -18px rgba(0, 0, 0, 0.65),
+    inset 0 1px 1px rgba(255, 224, 240, 0.22),
+    inset 0 -3px 12px rgba(244, 114, 182, 0.04),
+    inset 0 0 0 1px rgba(255, 224, 240, 0.11);
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Pointer-following subtle rose specular sheen */
+.liquid-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(249, 168, 212, 0.13),
+    transparent 65%
+  );
+}
+
+.liquid-sheen:hover::before {
+  opacity: 1;
+}
+
+/* Glass Pill */
+.liquid-pill {
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  background: rgba(255, 240, 248, 0.075);
+  box-shadow:
+    0 6px 18px -6px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0.5px rgba(255, 228, 242, 0.2),
+    inset 0 0 0 1px rgba(255, 228, 242, 0.12);
+}
+
+.liquid-pill:hover {
+  background: rgba(244, 114, 182, 0.14);
+}
+
+/* Clean Dark-Pink Input */
+.liquid-input {
+  background: rgba(15, 11, 22, 0.52);
+  border: 1px solid rgba(255, 224, 240, 0.12);
+  color: #fdf4f8;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.liquid-input:focus {
+  background: rgba(20, 14, 28, 0.75);
+  border-color: rgba(244, 114, 182, 0.6);
+  box-shadow: 0 0 0 3px rgba(244, 114, 182, 0.18);
+}
+
+.liquid-input option {
+  background: #171120;
+  color: #fdf4f8;
+}
+
+/* Minimal Scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(244, 114, 182, 0.22);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 114, 182, 0.4);
+}

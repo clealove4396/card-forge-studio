@@ -1,0 +1,235 @@
+import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  FileCode2,
+  FileJson,
+  FileSpreadsheet,
+  FileText,
+  Images,
+  X,
+} from 'lucide-react';
+import { useCardStore } from '../store/useCardStore';
+import { CardItem } from '../types/card';
+import {
+  exportPagedScreenshots,
+  exportProjectExcel,
+  exportProjectJson,
+  exportProjectMarkdown,
+  type PageGridPreset,
+} from '../utils/exporters';
+import { GlassButton, GlassPanel, IOS_SHEET } from './LiquidGlass';
+
+interface ExportModalProps {
+  open: boolean;
+  filteredCards: CardItem[];
+  onClose: () => void;
+}
+
+export const ExportModal: React.FC<ExportModalProps> = ({
+  open,
+  filteredCards,
+  onClose,
+}) => {
+  const { project } = useCardStore();
+  const [scope, setScope] = useState<'filtered' | 'all'>('filtered');
+  const [gridPreset, setGridPreset] = useState<PageGridPreset>('3x3');
+  const [busyText, setBusyText] = useState<string | null>(null);
+
+  const targetCards = scope === 'filtered' ? filteredCards : project.cards;
+
+  const runAsync = async (label: string, fn: () => Promise<void>) => {
+    setBusyText(label);
+    try {
+      await fn();
+    } finally {
+      setBusyText(null);
+    }
+  };
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/35 backdrop-blur-md"
+          onClick={onClose}
+        >
+          <GlassPanel
+            sheen={false}
+            initial={{ opacity: 0, scale: 0.94, y: 18 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.94, y: 16 }}
+            transition={IOS_SHEET}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl rounded-[30px] flex flex-col overflow-hidden"
+          >
+            <div className="px-5 py-3.5 border-b border-white/20 flex items-center justify-between">
+              <h3 className="text-sm font-bold">导出中心（MD / JSON / Excel / 分页截图）</h3>
+              <button
+                onClick={onClose}
+                className="p-1.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              {/* Scope selector */}
+              <div className="flex items-center justify-between p-3 rounded-2xl bg-white/45 dark:bg-white/8 border border-white/25 text-xs">
+                <span className="font-medium">导出范围</span>
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="radio"
+                      checked={scope === 'filtered'}
+                      onChange={() => setScope('filtered')}
+                    />
+                    当前筛选 ({filteredCards.length} 张)
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="radio"
+                      checked={scope === 'all'}
+                      onChange={() => setScope('all')}
+                    />
+                    全部卡牌 ({project.cards.length} 张)
+                  </label>
+                </div>
+              </div>
+
+              {/* Data formats grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  disabled={!!busyText || targetCards.length === 0}
+                  onClick={() => exportProjectMarkdown(project, targetCards)}
+                  className="p-3.5 rounded-2xl bg-white/[0.06] hover:bg-pink-400/14 border border-pink-200/15 text-left flex items-start gap-3 cursor-pointer transition-all disabled:opacity-45"
+                >
+                  <FileText className="w-5 h-5 text-pink-400 shrink-0 mt-0.5" />
+                  <div>
+                    <div className="text-xs font-bold">Markdown (.md)</div>
+                    <div className="text-[11px] opacity-65 mt-0.5">
+                      总览表格 + 多形态详情 + 关键词词典
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  disabled={!!busyText || targetCards.length === 0}
+                  onClick={() =>
+                    runAsync('正在生成 Excel (.xlsx)...', () =>
+                      exportProjectExcel(project, targetCards)
+                    )
+                  }
+                  className="p-3.5 rounded-2xl bg-white/[0.06] hover:bg-pink-400/14 border border-pink-200/15 text-left flex items-start gap-3 cursor-pointer transition-all disabled:opacity-45"
+                >
+                  <FileSpreadsheet className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+                  <div>
+                    <div className="text-xs font-bold">Excel 表格 (.xlsx)</div>
+                    <div className="text-[11px] opacity-65 mt-0.5">
+                      独立数值列 + 品质列自动按 RGB 上色
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  disabled={!!busyText || targetCards.length === 0}
+                  onClick={() =>
+                    exportProjectJson(project, targetCards, 'native')
+                  }
+                  className="p-3.5 rounded-2xl bg-white/[0.06] hover:bg-pink-400/14 border border-pink-200/15 text-left flex items-start gap-3 cursor-pointer transition-all disabled:opacity-45"
+                >
+                  <FileJson className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
+                  <div>
+                    <div className="text-xs font-bold">CardForge 完整 JSON</div>
+                    <div className="text-[11px] opacity-65 mt-0.5">
+                      保留 SVG 排版、词段结构、品质 RGB 与自定义字段
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  disabled={!!busyText || targetCards.length === 0}
+                  onClick={() =>
+                    exportProjectJson(project, targetCards, 'legacy')
+                  }
+                  className="p-3.5 rounded-2xl bg-white/[0.06] hover:bg-pink-400/14 border border-pink-200/15 text-left flex items-start gap-3 cursor-pointer transition-all disabled:opacity-45"
+                >
+                  <FileCode2 className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                  <div>
+                    <div className="text-xs font-bold">通用多形态 JSON</div>
+                    <div className="text-[11px] opacity-65 mt-0.5">
+                      通用卡牌变体与内嵌插图 JSON 格式
+                    </div>
+                  </div>
+                </button>
+              </div>
+
+              {/* Paged Screenshot Exporter */}
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-pink-500/15 to-rose-500/10 border border-pink-300/20 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Images className="w-4 h-4 text-pink-400" />
+                    <span className="text-xs font-bold">
+                      一键一页一页截图导出（高清 PNG / ZIP）
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      ['3x3', '3×3（9张/页）'],
+                      ['2x4', '4×2（8张/页）'],
+                      ['2x2', '2×2（4张/页）'],
+                      ['1x1', '单卡独立 PNG 打包'],
+                    ] as Array<[PageGridPreset, string]>
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      onClick={() => setGridPreset(id)}
+                      className={`px-3 py-1.5 text-xs rounded-full cursor-pointer transition-all ${
+                        gridPreset === id
+                          ? 'bg-pink-500 text-white shadow-sm font-semibold'
+                          : 'bg-white/8 hover:bg-pink-400/15 text-pink-100/80'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="text-[11px] opacity-70">
+                    {busyText
+                      ? busyText
+                      : `共 ${targetCards.length} 张卡，将自动渲染高清矢量卡面并分页打包`}
+                  </span>
+                  <GlassButton
+                    variant="primary"
+                    size="sm"
+                    disabled={!!busyText || targetCards.length === 0}
+                    onClick={() =>
+                      runAsync('准备渲染截图...', () =>
+                        exportPagedScreenshots(
+                          project,
+                          targetCards,
+                          gridPreset,
+                          (cur, total) =>
+                            setBusyText(`正在渲染第 ${cur} / ${total} 页...`)
+                        )
+                      )
+                    }
+                  >
+                    {busyText ? '渲染中...' : '一键分页截图'}
+                  </GlassButton>
+                </div>
+              </div>
+            </div>
+          </GlassPanel>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+};
