@@ -1,0 +1,8 @@
+{
+  "appId": "com.cardforge.studio",
+  "appName": "CardForge",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#09080f"
+  }
+}
